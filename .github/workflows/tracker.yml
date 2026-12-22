@@ -1,0 +1,45 @@
+# Runs one tracker cycle every 30 minutes in the cloud.
+# The database lives on a separate "data" branch that is overwritten each run,
+# so the repo doesn't grow by a full copy of the database every half hour.
+name: solana-tracker
+on:
+  schedule:
+    - cron: "7,37 * * * *"   # off the hour: GitHub delays runs at :00 the most
+  workflow_dispatch: {}
+concurrency:
+  group: tracker
+  cancel-in-progress: false
+permissions:
+  contents: write
+jobs:
+  cycle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - run: pip install -r requirements.txt
+
+      - name: Load saved data
+        run: |
+          if git fetch --depth=1 origin data 2>/dev/null; then
+            git checkout FETCH_HEAD -- data/ && echo "Loaded data from the data branch"
+          else
+            echo "No data branch yet; starting from whatever is in data/ on main"
+          fi
+
+      # GitHub's scheduler is often 5-20 min late, so accept re-checks up to 20 min off.
+      - run: python -m solana_tracker once --tolerance 20
+
+      - name: Save data
+        if: always()
+        run: |
+          [ -f data/tracker.db ] || exit 0
+          git config user.name "solana-tracker-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git checkout --orphan data-tmp
+          git rm -r -q -f --cached .
+          git add -f data/
+          git commit -q -m "data as of $(date -u +%FT%TZ)"
+          git push -f origin HEAD:data
