@@ -98,6 +98,26 @@ def label_pending(con, best, cfg, now_ms):
     return labeled, missing
 
 
+def grade_due_ms(con, cfg):
+    """When the newest ungraded batch reaches the horizon, or None if nothing is waiting."""
+    ts = con.execute("SELECT MAX(ts) FROM snapshots WHERE label_status='pending'").fetchone()[0]
+    return None if ts is None else ts + cfg.horizon_min * 60000
+
+
+def grade(con, client, cfg, now_ms: int | None = None) -> dict:
+    """Look up prices for ungraded coins only and grade them; collects nothing new."""
+    now_ms = now_ms or int(time.time() * 1000)
+    tokens = [r[0] for r in con.execute(
+        "SELECT DISTINCT token FROM snapshots WHERE label_status='pending'")]
+    best, _ = _best_pairs(client.tokens(tokens))
+    labeled, missing = label_pending(con, best, cfg, now_ms)
+    # Count the grades on the newest run, which is the one that collected the batch.
+    con.execute("UPDATE runs SET labeled=labeled+?, missing=missing+? WHERE ts=(SELECT MAX(ts) FROM runs)",
+                (labeled, missing))
+    con.commit()
+    return {"ts": now_ms, "checked": len(tokens), "labeled": labeled, "missing": missing}
+
+
 def _refresh_socials(con, best, cfg, now_ms, http):
     stale = now_ms - int(cfg.social_refresh_hours * 3600_000)
     todo = []

@@ -6,7 +6,7 @@ Every 30 minutes this program:
 2. **Records ~80 stats per coin**: liquidity, market cap/FDV, age, volume and buy/sell counts over 5m/1h/6h/24h, buy ratio, price change, volume-to-liquidity, which DEX, boosts, and how each number changed since the last check.
 3. **Checks the linked socials**: whether the website loads (and has a roadmap/tokenomics/whitepaper, or sits on a free host like linktr.ee or vercel), Telegram member and online counts, and what kind of X link it is (profile, community, or a single post).
 4. **Grades the last round**: 30 minutes later it looks up each coin's price again and records the return. Pulled liquidity counts as -100%.
-5. **Learns what makes money after costs**: once there are 300+ graded snapshots, and every 3 hours after that, it trains a model to predict the return of a pretend $100 trade *after* a 1% swap fee each way and price impact from the pool's size. It tests itself on the newest 25% of data it didn't train on and prints which stats mattered.
+5. **Learns what makes money after costs**: once there are 300+ graded snapshots, and every 6 cycles after that (3 hours at one cycle per 30 minutes), it trains a model to predict the return of a pretend $100 trade *after* a 1% swap fee each way and price impact from the pool's size. It tests itself on the newest 25% of data it didn't train on and prints which stats mattered.
 6. **Picks only from bigger pools** ($25k+ liquidity by default, change with `--min-pool`): up to 5 coins a cycle, and none when nothing looks profitable. They're written to `data/latest_picks.csv`.
 7. **Pretend-money test** (`report`): what buying every pick and selling 30 minutes later would have made or lost after costs, next to buying every big-pool coin.
 
@@ -23,12 +23,12 @@ Data goes in `data/tracker.db` (SQLite). The computer has to stay awake; cycles 
 
 ## Or run it in the cloud with GitHub Actions
 
-Put this folder in a GitHub repo. `.github/workflows/tracker.yml` runs one cycle every 30 minutes (at :07 and :37) on GitHub's computers, so your PC can be off.
+Put this folder in a GitHub repo. `.github/workflows/tracker.yml` does the work on GitHub's computers, so your PC can be off. Each run collects a batch of coins, waits 30 minutes, then grades that same batch, so it takes a bit over 30 minutes. Runs are scheduled for :07 and :37, but GitHub often starts them late or skips some; that means fewer batches, not ungraded ones.
 
 - **Public repo:** Actions minutes are free and unlimited. Anyone who finds the repo can see the code and the collected data.
-- **Private repo:** the free plan includes 2,000 minutes a month. A run every 30 minutes uses about 3,000, so either add a payment method (roughly $6 a month extra) or switch the schedule to hourly.
+- **Private repo:** the free plan includes 2,000 minutes a month. Each run lasts over 30 minutes because of the wait, so running around the clock would use far more than that. Keep the repo public.
 
-The database is kept on a separate `data` branch that gets replaced on each run, so the repo doesn't grow by a full copy every half hour. To see the latest picks, open the `data` branch on GitHub and click `data/latest_picks.csv`. GitHub sometimes starts scheduled runs late, so re-checks up to 20 minutes late still count.
+The database is kept on a separate `data` branch that gets replaced on each save, so the repo doesn't grow by a full copy every time. Each run saves twice: after collecting and after grading. To see the latest picks, open the `data` branch on GitHub and click `data/latest_picks.csv`.
 
 ## Options
 

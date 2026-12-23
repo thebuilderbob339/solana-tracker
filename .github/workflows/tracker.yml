@@ -1,11 +1,13 @@
-# Runs one tracker cycle every 30 minutes in the cloud.
-# The database lives on a separate "data" branch that is overwritten each run,
-# so the repo doesn't grow by a full copy of the database every half hour.
+# Each run collects coins, saves them, waits 30 minutes, then grades that same batch.
+# Grading doesn't depend on when GitHub starts the next run, which is often late.
+# The database lives on a separate "data" branch that is overwritten on each save,
+# so the repo doesn't grow by a full copy of the database every time.
 name: solana-tracker
 on:
   schedule:
     - cron: "7,37 * * * *"   # off the hour: GitHub delays runs at :00 the most
   workflow_dispatch: {}
+# One run at a time. A run that comes due during another waits for it to finish.
 concurrency:
   group: tracker
   cancel-in-progress: false
@@ -14,7 +16,7 @@ permissions:
 jobs:
   cycle:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 55   # covers the 30-minute wait
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -22,24 +24,20 @@ jobs:
       - run: pip install -r requirements.txt
 
       - name: Load saved data
-        run: |
-          if git fetch --depth=1 origin data 2>/dev/null; then
-            git checkout FETCH_HEAD -- data/ && echo "Loaded data from the data branch"
-          else
-            echo "No data branch yet; starting from whatever is in data/ on main"
-          fi
+        id: load
+        run: .github/data_branch.sh load
 
-      # GitHub's scheduler is often 5-20 min late, so accept re-checks up to 20 min off.
-      - run: python -m solana_tracker once --tolerance 20
+      # Also grades leftovers from an earlier run that stopped before grading.
+      - name: Collect coins
+        run: python -m solana_tracker once --tolerance 20
 
-      - name: Save data
-        if: always()
-        run: |
-          [ -f data/tracker.db ] || exit 0
-          git config user.name "solana-tracker-bot"
-          git config user.email "actions@users.noreply.github.com"
-          git checkout --orphan data-tmp
-          git rm -r -q -f --cached .
-          git add -f data/
-          git commit -q -m "data as of $(date -u +%FT%TZ)"
-          git push -f origin HEAD:data
+      # Even if collecting failed partway (e.g. during retraining), keep what it stored.
+      - name: Save the new batch
+        if: always() && steps.load.outcome == 'success'
+        run: .github/data_branch.sh save
+
+      - name: Wait 30 minutes, then grade the batch
+        run: python -m solana_tracker grade --tolerance 20
+
+      - name: Save the grades
+        run: .github/data_branch.sh save

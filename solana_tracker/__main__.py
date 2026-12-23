@@ -1,6 +1,7 @@
 """Usage:
   python -m solana_tracker run            # loop forever, one cycle every 30 min
   python -m solana_tracker once           # a single cycle (for cron / GitHub Actions)
+  python -m solana_tracker grade          # wait until the last batch is 30 min old, then grade it
   python -m solana_tracker train          # (re)train now and print what it learned
   python -m solana_tracker report         # data collected, model quality, current top picks
 """
@@ -94,9 +95,24 @@ def cycle(con, client, cfg, n):
         log.info("no picks this cycle: nothing in a big-enough pool looks profitable after costs")
 
 
+def grade_when_due(con, client, cfg):
+    due = collector.grade_due_ms(con, cfg)
+    if due is None:
+        log.info("nothing to grade")
+        return
+    wait = due / 1000 - time.time()
+    if wait > 0:
+        log.info("waiting %.1f min to grade the last batch", wait / 60)
+        time.sleep(wait)
+    stats = collector.grade(con, client, cfg)
+    log.info("graded: %s", stats)
+    if stats["checked"] and not stats["labeled"]:
+        log.warning("no coins could be graded; DexScreener may be down or the batch is too old")
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="solana_tracker")
-    ap.add_argument("cmd", choices=["run", "once", "train", "report"])
+    ap.add_argument("cmd", choices=["run", "once", "grade", "train", "report"])
     ap.add_argument("--db", dest="db_path")
     ap.add_argument("--model", dest="model_path")
     ap.add_argument("--interval", dest="interval_min", type=int)
@@ -117,6 +133,8 @@ def main(argv=None):
     if a.cmd == "once":
         n = con.execute("SELECT COUNT(*) FROM runs").fetchone()[0] + 1
         cycle(con, client, cfg, n)
+    elif a.cmd == "grade":
+        grade_when_due(con, client, cfg)
     elif a.cmd == "run":
         n = 0
         while True:
