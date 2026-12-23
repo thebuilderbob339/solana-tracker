@@ -149,6 +149,42 @@ def test_missed_window_marks_missing(tmp_path):
     assert s["missing"] == 20 and s["labeled"] == 0
 
 
+def test_run_grades_its_own_batch(tmp_path, monkeypatch):
+    from solana_tracker import __main__ as cli
+    cfg = Config(db_path=str(tmp_path / "t.db"), search_terms=("x",))
+    con = db.connect(cfg.db_path)
+    w = FakeWorld(n=20)
+    collector.run_cycle(con, FakeClient(w), cfg, now_ms=w.now, http=FakeHttp(w))
+    clock = [T0 / 1000 + 60]  # collecting took a minute
+    slept = []
+
+    def sleep(s):
+        slept.append(s)
+        clock[0] += s
+        w.step()
+    monkeypatch.setattr(cli.time, "time", lambda: clock[0])
+    monkeypatch.setattr(cli.time, "sleep", sleep)
+    cli.grade_when_due(con, FakeClient(w), cfg)
+    assert slept == [29 * 60]
+    rows = con.execute("SELECT label_status, label_ts, ts FROM snapshots").fetchall()
+    assert len(rows) == 20 and all(r["label_status"] == "labeled" for r in rows)
+    assert all(r["label_ts"] - r["ts"] == STEP for r in rows)
+    # grading isn't a cycle, so the every-6-cycles retrain schedule doesn't move
+    assert [tuple(r) for r in con.execute("SELECT snapshots, labeled, missing FROM runs")] == [(20, 20, 0)]
+
+    # a late next run finds nothing left to lose
+    w.now += 3 * STEP
+    s = collector.run_cycle(con, FakeClient(w), cfg, now_ms=w.now, http=FakeHttp(w))
+    assert s["missing"] == 0
+
+    # if grading comes far too late, the batch is missing rather than misgraded
+    clock[0] = w.now / 1000 + 3 * 3600
+    cli.grade_when_due(con, FakeClient(w), cfg)
+    assert len(slept) == 1
+    assert con.execute("SELECT COUNT(*) FROM snapshots WHERE label_status='pending'").fetchone()[0] == 0
+    assert con.execute("SELECT missing FROM runs ORDER BY ts DESC").fetchone()[0] == s["snapshots"]
+
+
 def test_paper_trade_costs():
     from solana_tracker.model import _after_costs
     # flat price, deep pool: lose only the two 1% fees
