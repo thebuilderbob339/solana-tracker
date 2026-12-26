@@ -1,0 +1,4 @@
+symbol,name,token,expected_net,price_usd,liq_usd,mcap,vol_h1,ts,dexscreener
+ARRAKEEN,ARRAKEEN,3oUZobaFH3gdcfTYG6vswQVBYtqpNBDj1faf3Mofpump,0.07354553828383714,0.000518,49385.17,517990.0,83492.49,1798317392985,https://dexscreener.com/solana/3oUZobaFH3gdcfTYG6vswQVBYtqpNBDj1faf3Mofpump
+wif,dog,43heP78hf3gdTmkwRHwUemhJmLayHrLzU8XRTTKPf5iv,0.031936429462977436,5.892e-05,47137.77,58922.0,,1798317392985,https://dexscreener.com/solana/43heP78hf3gdTmkwRHwUemhJmLayHrLzU8XRTTKPf5iv
+wif,dog,HHd4JurErAsKXoG2VLjZ2DMY1Qp7SJucF4Xx2gZ964cV,0.031936429462977436,5.9e-05,47207.36,59009.0,,1798317392985,https://dexscreener.com/solana/HHd4JurErAsKXoG2VLjZ2DMY1Qp7SJucF4Xx2gZ964cV
