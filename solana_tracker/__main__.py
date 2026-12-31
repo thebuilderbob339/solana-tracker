@@ -10,7 +10,7 @@ import json
 import logging
 import time
 
-from . import collector, db, model
+from . import collector, db, holders, model
 from .config import Config
 from .dexscreener import DexScreener
 
@@ -81,6 +81,7 @@ def cycle(con, client, cfg, n):
     scorer = model.load_scorer(cfg)
     stats = collector.run_cycle(con, client, cfg, scorer=scorer)
     log.info("cycle: %s", stats)
+    log.info("holder checks: %s", holders.record(con, cfg, stats["ts"]))
     if n % cfg.retrain_every_cycles == 0:
         m = model.train(con, cfg)
         if m:

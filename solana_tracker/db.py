@@ -24,6 +24,17 @@ CREATE TABLE IF NOT EXISTS snapshots (
 );
 CREATE INDEX IF NOT EXISTS ix_snap_token_ts ON snapshots(token, ts);
 CREATE INDEX IF NOT EXISTS ix_snap_status ON snapshots(label_status, ts);
+-- Who held each big-pool coin when it was snapshotted (same token and ts). Record-only.
+CREATE TABLE IF NOT EXISTS holder_checks (
+    token TEXT NOT NULL, ts INTEGER NOT NULL,
+    checked_at INTEGER,              -- unix ms; a little after ts
+    creator TEXT, creator_pct REAL,  -- creator's share of supply, 0-100
+    n_holders INTEGER, n_insiders INTEGER,
+    top10_pct REAL,                  -- 10 biggest wallets' share, without pools and lockers
+    risk_score REAL,
+    holders_json TEXT,               -- top holders as [wallet, share, type, is_insider]
+    PRIMARY KEY (token, ts)
+);
 CREATE TABLE IF NOT EXISTS runs (
     ts INTEGER PRIMARY KEY, discovered INTEGER, tracked INTEGER, snapshots INTEGER,
     labeled INTEGER, missing INTEGER, social_checks INTEGER, trained INTEGER, note TEXT
