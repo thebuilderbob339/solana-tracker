@@ -31,6 +31,10 @@ class Config:
     social_refresh_hours: float = 6
     max_social_checks_per_cycle: int = 60
 
+    # Holder checks (RugCheck), recorded for coins in pools >= pick_min_liquidity_usd
+    holder_check_gap_sec: float = 1.0   # pause between coins
+    holder_check_max_sec: float = 120   # stop checking after this long
+
     # Trading assumptions (used for the training goal and the pretend-money test)
     stake_usd: float = 100.0         # pretend trade size
     swap_fee: float = 0.01           # fee per swap, each way
