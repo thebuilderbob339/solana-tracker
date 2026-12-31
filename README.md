@@ -28,7 +28,7 @@ Put this folder in a GitHub repo. `.github/workflows/tracker.yml` does the work 
 - **Public repo:** Actions minutes are free and unlimited. Anyone who finds the repo can see the code and the collected data.
 - **Private repo:** the free plan includes 2,000 minutes a month. Each run lasts over 30 minutes because of the wait, so running around the clock would use far more than that. Keep the repo public.
 
-The database is kept on a separate `data` branch that gets replaced on each save, so the repo doesn't grow by a full copy every time. Each run saves twice: after collecting and after grading. To see the latest picks, open the `data` branch on GitHub and click `data/latest_picks.csv`.
+The database is kept on a separate `data` branch that gets replaced on each save, so the repo doesn't grow by a full copy every time. The database is stored there compressed (`tracker.db.xz`), because GitHub refuses files over 100 MB. Each run saves twice: after collecting and after grading. To see the latest picks, open the `data` branch on GitHub and click `data/latest_picks.csv`.
 
 ## Options
 
