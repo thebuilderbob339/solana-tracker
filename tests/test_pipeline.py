@@ -191,3 +191,14 @@ def test_paper_trade_costs():
     assert abs(_after_costs(0.0, 1e9, 1e9, 100, 0.01) - (0.99 ** 2 - 1)) < 1e-6
     # $100 into a $2k pool ($1k a side) costs ~9% each way on top of fees
     assert _after_costs(0.0, 2000, 2000, 100, 0.01) < -0.18
+
+
+def test_drained_pool_is_a_total_loss():
+    from solana_tracker.model import after_costs
+    # a real case: price "up" 10 million times while two thirds of the pool vanished
+    assert after_costs(1.001e7, 34173, 11661, 100, 0.01) == -1.0
+    # a real gain, where the pool grows with the price, still counts
+    assert after_costs(1.87, 41741, 72460, 100, 0.01) > 1.7
+    # a crash keeps its measured loss, and a missing liquidity reading isn't a rug
+    assert -1 < after_costs(-0.8, 40000, 18000, 100, 0.01) < -0.8
+    assert after_costs(0.2, 40000, None, 100, 0.01) > 0.15
