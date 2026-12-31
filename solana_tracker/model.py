@@ -19,6 +19,7 @@ from .features import FEATURES
 
 log = logging.getLogger(__name__)
 GOAL = "net_after_costs_v2"
+DRAINED = 0.5  # pool share left below which a price "gain" means the liquidity was pulled
 CLIP = (-1.0, 1.0)  # cap single-trade outcomes at +100% so one moonshot can't dominate training
 
 
@@ -27,7 +28,13 @@ def after_costs(ret, liq_in, liq_out, stake, fee):
 
     Price impact uses the constant-product formula: a pool with $L liquidity has
     about $L/2 on each side, so a $X trade gets (L/2) / (L/2 + X) of the fair price.
+
+    In such a pool a rising price also raises the liquidity. If the price "rose" while
+    most of the liquidity vanished, the pool was drained (a rug) and the price left
+    behind is meaningless, so the trade counts as a total loss.
     """
+    if ret > 0 and liq_in and liq_out is not None and liq_out < DRAINED * liq_in:
+        return -1.0
     def impact(liq):
         half = (liq or 0) / 2
         return half / (half + stake) if half > 0 else 0.0

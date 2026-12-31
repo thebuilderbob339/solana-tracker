@@ -8,7 +8,7 @@ Every 30 minutes this program:
 4. **Grades the last round**: 30 minutes later it looks up each coin's price again and records the return. Pulled liquidity counts as -100%.
 5. **Learns what makes money after costs**: once there are 300+ graded snapshots, and every 6 cycles after that (3 hours at one cycle per 30 minutes), it trains a model to predict the return of a pretend $100 trade *after* a 1% swap fee each way and price impact from the pool's size. It tests itself on the newest 25% of data it didn't train on and prints which stats mattered.
 6. **Picks only from bigger pools** ($25k+ liquidity by default, change with `--min-pool`): up to 5 coins a cycle, and none when nothing looks profitable. They're written to `data/latest_picks.csv`.
-7. **Pretend-money test** (`report`): what buying every pick and selling 30 minutes later would have made or lost after costs, next to buying every big-pool coin.
+7. **Pretend-money test** (`report`): what buying every pick and selling 30 minutes later would have made or lost after costs, next to buying every big-pool coin. A coin whose price "rose" while more than half its pool vanished counts as a total loss (the pool was drained).
 
 ## Run it on your computer
 
